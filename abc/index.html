@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Punjab Bus Tracker</title>
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+
+  <style>
+    html, body {
+      height: 100%;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    header {
+      background: #007b5e;
+      color: white;
+      text-align: center;
+      padding: 15px;
+      font-size: 26px;
+      font-weight: 600;
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      z-index: 1000;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+
+    /* ✅ Full screen map */
+    #map {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100vh;
+      width: 100vw;
+      z-index: 1;
+    }
+
+    /* Floating search bar */
+    #search-bar {
+      position: absolute;
+      top: 80px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1001;
+      background: white;
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      gap: 10px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+
+    #searchInput {
+      width: 280px;
+      padding: 10px;
+      border: 2px solid #007b5e;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+
+    #searchButton {
+      background: #007b5e;
+      color: white;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    #searchButton:hover {
+      background: #005f46;
+    }
+
+    /* Floating info panel */
+    #bus-info {
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+      z-index: 1001;
+      width: 300px;
+      background: rgba(255, 255, 255, 0.95);
+      border-radius: 12px;
+      padding: 15px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      max-height: 40vh;
+      overflow-y: auto;
+    }
+
+    #bus-info h3 {
+      margin-top: 0;
+      color: #007b5e;
+      text-align: center;
+    }
+
+    .bus-card {
+      border-bottom: 1px solid #ddd;
+      padding: 10px 0;
+    }
+
+    .bus-card:last-child {
+      border-bottom: none;
+    }
+
+    .bus-number {
+      font-weight: bold;
+      color: #007b5e;
+      font-size: 16px;
+    }
+  </style>
+</head>
+
+<body>
+  <header>Punjab Bus Tracking System 🚌</header>
+
+  <div id="map"></div>
+
+  <div id="search-bar">
+    <input type="text" id="searchInput" placeholder="Search bus route or number..." />
+    <button id="searchButton">Search</button>
+  </div>
+
+  <div id="bus-info">
+    <h3>Bus Details</h3>
+    <div id="busList"></div>
+  </div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+  <script>
+    // Initialize full screen map
+    const map = L.map('map').setView([31.1471, 75.3412], 8);
+
+    // Add OpenStreetMap tiles
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    // Custom bus icon
+    const busIcon = L.icon({
+      iconUrl: 'https://cdn-icons-png.flaticon.com/512/3256/3256013.png',
+      iconSize: [45, 45],
+      iconAnchor: [22, 44],
+      popupAnchor: [0, -40]
+    });
+
+    // Bus route data
+    const buses = [
+      { number: 'PB-01', route: 'Amritsar → Jalandhar', start: [31.6340, 74.8723], destination: [31.3260, 75.5762], time: '9:00 AM - 10:30 AM' },
+      { number: 'PB-02', route: 'Ludhiana → Chandigarh', start: [30.9009, 75.8573], destination: [30.7333, 76.7794], time: '10:00 AM - 11:45 AM' },
+      { number: 'PB-03', route: 'Patiala → Bathinda', start: [30.3398, 76.3869], destination: [30.2109, 74.9455], time: '8:30 AM - 10:00 AM' },
+      { number: 'PB-04', route: 'Pathankot → Hoshiarpur', start: [32.2730, 75.6520], destination: [31.5376, 75.9115], time: '11:00 AM - 12:15 PM' },
+      { number: 'PB-05', route: 'Firozpur → Ludhiana', start: [30.9333, 74.6167], destination: [30.9009, 75.8573], time: '12:00 PM - 1:45 PM' },
+      { number: 'PB-06', route: 'Mohali → Amritsar', start: [30.7046, 76.7179], destination: [31.6340, 74.8723], time: '6:00 PM - 8:45 PM' }
+    ];
+
+    // Add buses and routes
+    buses.forEach(bus => {
+      const marker = L.marker(bus.start, { icon: busIcon }).addTo(map)
+        .bindPopup(`<b>${bus.number}</b><br>${bus.route}<br>${bus.time}`);
+
+      L.polyline([bus.start, bus.destination], { color: 'blue', weight: 3, opacity: 0.7 }).addTo(map);
+    });
+
+    // Populate bus list
+    const busList = document.getElementById('busList');
+    buses.forEach(bus => {
+      const div = document.createElement('div');
+      div.classList.add('bus-card');
+      div.innerHTML = `
+        <div class="bus-number">${bus.number}</div>
+        <div>${bus.route}</div>
+        <div>${bus.time}</div>
+      `;
+      busList.appendChild(div);
+    });
+
+    // Search functionality
+    document.getElementById('searchButton').addEventListener('click', () => {
+      const query = document.getElementById('searchInput').value.toLowerCase();
+      const found = buses.find(b =>
+        b.route.toLowerCase().includes(query) || b.number.toLowerCase() === query
+      );
+
+      if (found) {
+        map.setView(found.start, 10);
+        L.popup()
+          .setLatLng(found.start)
+          .setContent(`<b>${found.number}</b><br>${found.route}<br>${found.time}`)
+          .openOn(map);
+      } else {
+        alert('Bus not found!');
+      }
+    });
+  </script>
+</body>
+</html>
